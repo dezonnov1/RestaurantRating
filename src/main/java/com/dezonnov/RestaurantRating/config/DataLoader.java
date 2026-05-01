@@ -1,6 +1,8 @@
 package com.dezonnov.RestaurantRating.config;
 
-import com.dezonnov.RestaurantRating.entity.*;
+import com.dezonnov.RestaurantRating.dto.*;
+import com.dezonnov.RestaurantRating.entity.CuisineType;
+import com.dezonnov.RestaurantRating.entity.Gender;
 import com.dezonnov.RestaurantRating.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,83 +16,48 @@ import java.math.BigDecimal;
 @Slf4j
 public class DataLoader implements CommandLineRunner {
 
-    private final GuestService guestService;
+    private final UserService userService;
     private final RestaurantService restaurantService;
     private final ReviewService reviewService;
 
     @Override
     public void run(String... args) {
-        // Создаём посетителей
-        Guest v1 = guestService.save(Guest.builder()
-                .name("Анна")
-                .age(28)
-                .gender(Gender.FEMALE)
-                .build());
+        UserResponseDTO u1 = userService.create(new UserRequestDTO("Анна", 28, Gender.FEMALE));
+        UserResponseDTO u2 = userService.create(new UserRequestDTO("Михаил", 35, Gender.MALE));
+        UserResponseDTO u3 = userService.create(new UserRequestDTO("Аноним", 42, Gender.MALE));
 
-        Guest v2 = guestService.save(Guest.builder()
-                .name("Михаил")
-                .age(35)
-                .gender(Gender.MALE)
-                .build());
+        RestaurantResponseDTO r1 = restaurantService.create(new RestaurantRequestDTO(
+                "La Piazza",
+                "Аутентичная итальянская кухня",
+                CuisineType.ITALIAN,
+                new BigDecimal("2500.00")
+        ));
 
-        Guest v3 = guestService.save(Guest.builder()
-                .name(null) // Анонимный отзыв
-                .age(42)
-                .gender(Gender.MALE)
-                .build());
+        RestaurantResponseDTO r2 = restaurantService.create(new RestaurantRequestDTO(
+                "Dragon Wok",
+                null,
+                CuisineType.CHINESE,
+                new BigDecimal("1800.00")
+        ));
 
-        // Создаём рестораны
-        Restaurant r1 = restaurantService.save(Restaurant.builder()
-                .name("La Piazza")
-                .description("Аутентичная итальянская кухня")
-                .cuisineType(CuisineType.ITALIAN)
-                .averageCheck(new BigDecimal("2500.00"))
-                .build());
+        reviewService.create(new ReviewRequestDTO(u1.id(), r1.id(), 10, "Отличная паста!"));
+        reviewService.create(new ReviewRequestDTO(u2.id(), r1.id(), 7, "Хорошо, но дороговато"));
+        reviewService.create(new ReviewRequestDTO(u3.id(), r2.id(), 5, null));
 
-        Restaurant r2 = restaurantService.save(Restaurant.builder()
-                .name("Dragon Wok")
-                .description(null)
-                .cuisineType(CuisineType.CHINESE)
-                .averageCheck(new BigDecimal("1800.00"))
-                .build());
-
-        // Добавляем оценки
-        reviewService.save(Review.builder()
-                .guestId(v1.getId())
-                .restaurantId(r1.getId())
-                .rating(10)
-                .reviewText("Отличная паста!")
-                .build());
-
-        reviewService.save(Review.builder()
-                .guestId(v2.getId())
-                .restaurantId(r1.getId())
-                .rating(7)
-                .reviewText("Хорошо, но дороговато")
-                .build());
-
-        reviewService.save(Review.builder()
-                .guestId(v3.getId())
-                .restaurantId(r2.getId())
-                .rating(5)
-                .reviewText(null)
-                .build());
-
-        // Выводим результаты для проверки
         restaurantService.findAll().forEach(r ->
                 log.info(String.format("%s (%s): рейтинг %.2f, средний чек: %s руб.",
-                        r.getName(),
-                        r.getCuisineType().getDisplayName(),
-                        r.getUserRating(),
-                        r.getAverageCheck()))
+                        r.name(),
+                        r.cuisineType().getDisplayName(),
+                        r.userRating(),
+                        r.averageCheck()))
         );
 
         reviewService.findAll().forEach(review ->
-                log.info(String.format("Посетитель №%d -> Ресторан #%d: %d/10 %s",
-                        review.getGuestId(),
-                        review.getRestaurantId(),
-                        review.getRating(),
-                        review.getReviewText() != null ? "\"" + review.getReviewText() + "\"" : ""))
+                log.info(String.format("Пользователь №%d -> Ресторан #%d: %d/10 %s",
+                        review.userId(),
+                        review.restaurantId(),
+                        review.rating(),
+                        review.reviewText() != null ? "\"" + review.reviewText() + "\"" : ""))
         );
     }
 }

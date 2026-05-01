@@ -1,27 +1,48 @@
 package com.dezonnov.RestaurantRating.service;
 
+import com.dezonnov.RestaurantRating.dto.RestaurantRequestDTO;
+import com.dezonnov.RestaurantRating.dto.RestaurantResponseDTO;
 import com.dezonnov.RestaurantRating.entity.Restaurant;
+import com.dezonnov.RestaurantRating.mapper.RestaurantMapper;
 import com.dezonnov.RestaurantRating.repository.RestaurantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class RestaurantService {
     private final RestaurantRepository restaurantRepository;
+    private final RestaurantMapper restaurantMapper;
 
-    public Restaurant save(Restaurant restaurant) {
-        return restaurantRepository.save(restaurant);
+    public RestaurantResponseDTO create(RestaurantRequestDTO requestDTO) {
+        Restaurant restaurant = restaurantMapper.toEntity(requestDTO);
+        Restaurant savedRestaurant = restaurantRepository.save(restaurant);
+        return restaurantMapper.toDto(savedRestaurant);
     }
 
-    public boolean remove(Long id) {
+    public RestaurantResponseDTO update(Long id, RestaurantRequestDTO requestDTO) {
+        Restaurant existingRestaurant = restaurantRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Restaurant не найден ID: " + id));
+        restaurantMapper.updateEntityFromDto(requestDTO, existingRestaurant);
+        return restaurantMapper.toDto(restaurantRepository.save(existingRestaurant));
+    }
+
+    public boolean delete(Long id) {
         return restaurantRepository.remove(id);
     }
 
-    public List<Restaurant> findAll() {
-        return restaurantRepository.findAll();
+    public List<RestaurantResponseDTO> findAll() {
+        return restaurantRepository.findAll().stream()
+                .map(restaurantMapper::toDto)
+                .collect(Collectors.toList());
     }
 
+    public RestaurantResponseDTO findById(Long id) {
+        return restaurantRepository.findById(id)
+                .map(restaurantMapper::toDto)
+                .orElseThrow(() -> new IllegalArgumentException("Restaurant не найден ID: " + id));
+    }
 }
