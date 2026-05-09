@@ -1,8 +1,11 @@
 package com.dezonnov.RestaurantRating.service;
 
+import com.dezonnov.RestaurantRating.dto.ReviewRequestDTO;
+import com.dezonnov.RestaurantRating.dto.ReviewResponseDTO;
 import com.dezonnov.RestaurantRating.entity.Review;
-import com.dezonnov.RestaurantRating.repository.ReviewRepository;
+import com.dezonnov.RestaurantRating.mapper.ReviewMapper;
 import com.dezonnov.RestaurantRating.repository.RestaurantRepository;
+import com.dezonnov.RestaurantRating.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -10,24 +13,40 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final RestaurantRepository restaurantRepository;
-    private final RestaurantService restaurantService;
+    private final ReviewMapper reviewMapper;
 
-    public Review save(Review review) {
-        if (review.getRating() < 1 || review.getRating() > 10) {
-            throw new IllegalArgumentException("Рейтинг должен быть от 1 до 10");
-        }
+    public ReviewResponseDTO create(ReviewRequestDTO requestDTO) {
+        Review review = reviewMapper.toEntity(requestDTO);
         Review savedReview = reviewRepository.save(review);
         recalculateRating(review.getRestaurantId());
-        return savedReview;
+        return reviewMapper.toDto(savedReview);
     }
 
-    public boolean remove(Long id) {
+    public ReviewResponseDTO update(Long id, ReviewRequestDTO requestDTO) {
+        Review existingReview = reviewRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Review не найден ID: " + id));
+
+        Long oldRestaurantId = existingReview.getRestaurantId();
+        reviewMapper.updateEntityFromDto(requestDTO, existingReview);
+        Review updatedReview = reviewRepository.save(existingReview);
+
+        // Recalculate for old and new restaurant if it changed
+        if (!Objects.equals(oldRestaurantId, updatedReview.getRestaurantId())) {
+            recalculateRating(oldRestaurantId);
+        }
+        recalculateRating(updatedReview.getRestaurantId());
+
+        return reviewMapper.toDto(updatedReview);
+    }
+
+    public boolean delete(Long id) {
         Review review = reviewRepository.findById(id).orElse(null);
         if (review != null && reviewRepository.remove(id)) {
             recalculateRating(review.getRestaurantId());
@@ -36,14 +55,20 @@ public class ReviewService {
         return false;
     }
 
-    public List<Review> findAll() {
-        return reviewRepository.findAll();
+    public List<ReviewResponseDTO> findAll() {
+        return reviewRepository.findAll().stream()
+                .map(reviewMapper::toDto)
+                .collect(Collectors.toList());
     }
 
-    /**
-     * Пересчитывает средний рейтинг ресторана на основе всех его оценок
-     */
+    public ReviewResponseDTO findById(Long id) {
+        return reviewRepository.findById(id)
+                .map(reviewMapper::toDto)
+                .orElseThrow(() -> new IllegalArgumentException("Review не найден ID: " + id));
+    }
+
     private void recalculateRating(Long restaurantId) {
+        if (restaurantId == null) return;
         List<Review> reviews = reviewRepository.findAll().stream()
                 .filter(r -> Objects.equals(r.getRestaurantId(), restaurantId))
                 .toList();

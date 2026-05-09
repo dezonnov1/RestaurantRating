@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Guest {
+public class User {
     private Long id;
     private String name; // nullable
     private Integer age;
