@@ -7,12 +7,14 @@ import com.dezonnov.RestaurantRating.mapper.UserMapper;
 import com.dezonnov.RestaurantRating.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -27,20 +29,25 @@ public class UserService {
         User existingUser = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User не найден ID: " + id));
         userMapper.updateEntityFromDto(requestDTO, existingUser);
-        // UserRepository.save modifies in place in the current stub, but we'll call save anyway.
         return userMapper.toDto(userRepository.save(existingUser));
     }
 
     public boolean delete(Long id) {
-        return userRepository.remove(id);
+        if (userRepository.existsById(id)) {
+            userRepository.deleteById(id);
+            return true;
+        }
+        return false;
     }
 
+    @Transactional(readOnly = true)
     public List<UserResponseDTO> findAll() {
         return userRepository.findAll().stream()
                 .map(userMapper::toDto)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public UserResponseDTO findById(Long id) {
         return userRepository.findById(id)
                 .map(userMapper::toDto)

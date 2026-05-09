@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -59,5 +60,11 @@ public class RestaurantController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @Operation(summary = "Search restaurants by rating")
+    @GetMapping("/search")
+    public List<RestaurantResponseDTO> searchByRating(@RequestParam BigDecimal minRating, @RequestParam(defaultValue = "false") boolean useQuery) {
+        return restaurantService.findByMinRating(minRating, useQuery);
     }
 }

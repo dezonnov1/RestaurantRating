@@ -7,16 +7,19 @@ import com.dezonnov.RestaurantRating.mapper.ReviewMapper;
 import com.dezonnov.RestaurantRating.repository.RestaurantRepository;
 import com.dezonnov.RestaurantRating.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final RestaurantRepository restaurantRepository;
@@ -29,58 +32,59 @@ public class ReviewService {
         return reviewMapper.toDto(savedReview);
     }
 
-    public ReviewResponseDTO update(Long id, ReviewRequestDTO requestDTO) {
+    public ReviewResponseDTO update(Long userId, Long restaurantId, ReviewRequestDTO requestDTO) {
+        Review.ReviewId id = new Review.ReviewId(userId, restaurantId);
         Review existingReview = reviewRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Review не найден ID: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Review не найден для User ID: " + userId + " и Restaurant ID: " + restaurantId));
 
-        Long oldRestaurantId = existingReview.getRestaurantId();
         reviewMapper.updateEntityFromDto(requestDTO, existingReview);
         Review updatedReview = reviewRepository.save(existingReview);
 
-        // Recalculate for old and new restaurant if it changed
-        if (!Objects.equals(oldRestaurantId, updatedReview.getRestaurantId())) {
-            recalculateRating(oldRestaurantId);
+        if (!restaurantId.equals(updatedReview.getRestaurantId())) {
+            recalculateRating(restaurantId);
         }
         recalculateRating(updatedReview.getRestaurantId());
 
         return reviewMapper.toDto(updatedReview);
     }
 
-    public boolean delete(Long id) {
-        Review review = reviewRepository.findById(id).orElse(null);
-        if (review != null && reviewRepository.remove(id)) {
-            recalculateRating(review.getRestaurantId());
+    public boolean delete(Long userId, Long restaurantId) {
+        Review.ReviewId id = new Review.ReviewId(userId, restaurantId);
+        if (reviewRepository.existsById(id)) {
+            reviewRepository.deleteById(id);
+            recalculateRating(restaurantId);
             return true;
         }
         return false;
     }
 
+    @Transactional(readOnly = true)
     public List<ReviewResponseDTO> findAll() {
         return reviewRepository.findAll().stream()
                 .map(reviewMapper::toDto)
                 .collect(Collectors.toList());
     }
 
-    public ReviewResponseDTO findById(Long id) {
+    @Transactional(readOnly = true)
+    public Page<ReviewResponseDTO> findAll(Pageable pageable) {
+        return reviewRepository.findAll(pageable)
+                .map(reviewMapper::toDto);
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewResponseDTO findById(Long userId, Long restaurantId) {
+        Review.ReviewId id = new Review.ReviewId(userId, restaurantId);
         return reviewRepository.findById(id)
                 .map(reviewMapper::toDto)
-                .orElseThrow(() -> new IllegalArgumentException("Review не найден ID: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Review не найден для User ID: " + userId + " и Restaurant ID: " + restaurantId));
     }
 
     private void recalculateRating(Long restaurantId) {
         if (restaurantId == null) return;
-        List<Review> reviews = reviewRepository.findAll().stream()
-                .filter(r -> Objects.equals(r.getRestaurantId(), restaurantId))
-                .toList();
-
-        BigDecimal avg = reviews.isEmpty() ? BigDecimal.ZERO
-                : reviews.stream()
-                .map(Review::getRating)
-                .map(BigDecimal::valueOf)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .divide(BigDecimal.valueOf(reviews.size()), 2, RoundingMode.HALF_UP);
+        Double avg = reviewRepository.getAverageRatingForRestaurant(restaurantId);
+        BigDecimal rating = avg == null ? BigDecimal.ZERO : BigDecimal.valueOf(avg).setScale(2, RoundingMode.HALF_UP);
 
         restaurantRepository.findById(restaurantId)
-                .ifPresent(r -> r.setUserRating(avg));
+                .ifPresent(r -> r.setUserRating(rating));
     }
 }

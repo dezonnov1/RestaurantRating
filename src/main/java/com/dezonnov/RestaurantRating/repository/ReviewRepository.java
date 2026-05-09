@@ -1,37 +1,20 @@
 package com.dezonnov.RestaurantRating.repository;
 
 import com.dezonnov.RestaurantRating.entity.Review;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.math.BigDecimal;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Repository
-public class ReviewRepository {
-    private final List<Review> reviews = new ArrayList<>();
-    private final AtomicLong nextId = new AtomicLong(1L);
+public interface ReviewRepository extends JpaRepository<Review, Review.ReviewId> {
+    Page<Review> findAll(Pageable pageable);
 
-    public Review save(Review review) {
-        if (review.getId() == null) {
-            review.setId(nextId.getAndIncrement());
-        }
-        reviews.add(review);
-        return review;
-    }
-
-    public boolean remove(Long id) {
-        return reviews.removeIf(r -> r.getId().equals(id));
-    }
-
-    public List<Review> findAll() {
-        return new ArrayList<>(reviews);
-    }
-
-    public Optional<Review> findById(Long id) {
-        return reviews.stream()
-                .filter(r -> r.getId().equals(id))
-                .findFirst();
-    }
+    @Query("SELECT AVG(CAST(r.rating AS double)) FROM Review r WHERE r.restaurantId = :restaurantId")
+    Double getAverageRatingForRestaurant(@Param("restaurantId") Long restaurantId);
 }
