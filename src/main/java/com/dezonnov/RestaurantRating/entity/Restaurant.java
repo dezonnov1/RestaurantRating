@@ -1,5 +1,6 @@
 package com.dezonnov.RestaurantRating.entity;
 
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,10 +12,15 @@ import java.math.BigDecimal;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Entity
+@Table(name = "restaurants")
 public class Restaurant {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
     private String description; // nullable
+    @Enumerated(EnumType.STRING)
     private CuisineType cuisineType; // тип кухни
     private BigDecimal averageCheck; // средний чек на человека
     @Builder.Default

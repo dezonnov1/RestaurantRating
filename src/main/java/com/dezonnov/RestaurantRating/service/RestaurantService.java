@@ -7,12 +7,15 @@ import com.dezonnov.RestaurantRating.mapper.RestaurantMapper;
 import com.dezonnov.RestaurantRating.repository.RestaurantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class RestaurantService {
     private final RestaurantRepository restaurantRepository;
     private final RestaurantMapper restaurantMapper;
@@ -31,18 +34,34 @@ public class RestaurantService {
     }
 
     public boolean delete(Long id) {
-        return restaurantRepository.remove(id);
+        if (restaurantRepository.existsById(id)) {
+            restaurantRepository.deleteById(id);
+            return true;
+        }
+        return false;
     }
 
+    @Transactional(readOnly = true)
     public List<RestaurantResponseDTO> findAll() {
         return restaurantRepository.findAll().stream()
                 .map(restaurantMapper::toDto)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public RestaurantResponseDTO findById(Long id) {
         return restaurantRepository.findById(id)
                 .map(restaurantMapper::toDto)
                 .orElseThrow(() -> new IllegalArgumentException("Restaurant не найден ID: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RestaurantResponseDTO> findByMinRating(BigDecimal minRating, boolean useQuery) {
+        List<Restaurant> restaurants = useQuery
+                ? restaurantRepository.findByRatingAbove(minRating)
+                : restaurantRepository.findByUserRatingGreaterThanEqual(minRating);
+        return restaurants.stream()
+                .map(restaurantMapper::toDto)
+                .collect(Collectors.toList());
     }
 }
