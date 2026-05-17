@@ -29,11 +29,7 @@ public class UserController {
     @Operation(summary = "Get user by ID")
     @GetMapping("/{id}")
     public ResponseEntity<UserResponseDTO> getUserById(@PathVariable Long id) {
-        try {
-            return ResponseEntity.ok(userService.findById(id));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(userService.findById(id));
     }
 
     @Operation(summary = "Create a new user")
@@ -45,19 +41,13 @@ public class UserController {
     @Operation(summary = "Update an existing user")
     @PutMapping("/{id}")
     public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @Valid @RequestBody UserRequestDTO requestDTO) {
-        try {
-            return ResponseEntity.ok(userService.update(id, requestDTO));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(userService.update(id, requestDTO));
     }
 
     @Operation(summary = "Delete a user")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        if (userService.delete(id)) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        userService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

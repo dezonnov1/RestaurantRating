@@ -2,6 +2,7 @@ package com.dezonnov.RestaurantRating.service;
 
 import com.dezonnov.RestaurantRating.dto.RestaurantRequestDTO;
 import com.dezonnov.RestaurantRating.dto.RestaurantResponseDTO;
+import com.dezonnov.RestaurantRating.exception.EntityNotFoundException;
 import com.dezonnov.RestaurantRating.entity.Restaurant;
 import com.dezonnov.RestaurantRating.mapper.RestaurantMapper;
 import com.dezonnov.RestaurantRating.repository.RestaurantRepository;
@@ -28,17 +29,16 @@ public class RestaurantService {
 
     public RestaurantResponseDTO update(Long id, RestaurantRequestDTO requestDTO) {
         Restaurant existingRestaurant = restaurantRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Restaurant не найден ID: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant не найден ID: " + id));
         restaurantMapper.updateEntityFromDto(requestDTO, existingRestaurant);
         return restaurantMapper.toDto(restaurantRepository.save(existingRestaurant));
     }
 
-    public boolean delete(Long id) {
-        if (restaurantRepository.existsById(id)) {
-            restaurantRepository.deleteById(id);
-            return true;
+    public void delete(Long id) {
+        if (!restaurantRepository.existsById(id)) {
+            throw new EntityNotFoundException("Restaurant не найден ID: " + id);
         }
-        return false;
+        restaurantRepository.deleteById(id);
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +52,7 @@ public class RestaurantService {
     public RestaurantResponseDTO findById(Long id) {
         return restaurantRepository.findById(id)
                 .map(restaurantMapper::toDto)
-                .orElseThrow(() -> new IllegalArgumentException("Restaurant не найден ID: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant не найден ID: " + id));
     }
 
     @Transactional(readOnly = true)

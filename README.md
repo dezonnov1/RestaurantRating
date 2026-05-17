@@ -45,5 +45,4 @@
 
 - Репозитории: UserRepository, RestaurantRepository, ReviewRepository.
 - Сервисный слой: UserService, RestaurantService, ReviewService.
-- (по желанию) REST-контроллеры с использованием MockMvc.
 

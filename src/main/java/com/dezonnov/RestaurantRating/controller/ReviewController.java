@@ -37,21 +37,13 @@ public class ReviewController {
     @Operation(summary = "Get review by User ID and Restaurant ID")
     @GetMapping("/{userId}/{restaurantId}")
     public ResponseEntity<ReviewResponseDTO> getReviewById(@PathVariable Long userId, @PathVariable Long restaurantId) {
-        try {
-            return ResponseEntity.ok(reviewService.findById(userId, restaurantId));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(reviewService.findById(userId, restaurantId));
     }
 
     @Operation(summary = "Create a new review")
     @PostMapping
     public ResponseEntity<ReviewResponseDTO> createReview(@Valid @RequestBody ReviewRequestDTO requestDTO) {
-        try {
-            return new ResponseEntity<>(reviewService.create(requestDTO), HttpStatus.CREATED);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        return new ResponseEntity<>(reviewService.create(requestDTO), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Update an existing review")
@@ -60,19 +52,13 @@ public class ReviewController {
             @PathVariable Long userId,
             @PathVariable Long restaurantId,
             @Valid @RequestBody ReviewRequestDTO requestDTO) {
-        try {
-            return ResponseEntity.ok(reviewService.update(userId, restaurantId, requestDTO));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(reviewService.update(userId, restaurantId, requestDTO));
     }
 
     @Operation(summary = "Delete a review")
     @DeleteMapping("/{userId}/{restaurantId}")
     public ResponseEntity<Void> deleteReview(@PathVariable Long userId, @PathVariable Long restaurantId) {
-        if (reviewService.delete(userId, restaurantId)) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        reviewService.delete(userId, restaurantId);
+        return ResponseEntity.noContent().build();
     }
 }

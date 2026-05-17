@@ -2,6 +2,7 @@ package com.dezonnov.RestaurantRating.service;
 
 import com.dezonnov.RestaurantRating.dto.UserRequestDTO;
 import com.dezonnov.RestaurantRating.dto.UserResponseDTO;
+import com.dezonnov.RestaurantRating.exception.EntityNotFoundException;
 import com.dezonnov.RestaurantRating.entity.User;
 import com.dezonnov.RestaurantRating.mapper.UserMapper;
 import com.dezonnov.RestaurantRating.repository.UserRepository;
@@ -27,17 +28,16 @@ public class UserService {
 
     public UserResponseDTO update(Long id, UserRequestDTO requestDTO) {
         User existingUser = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User не найден ID: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("User не найден ID: " + id));
         userMapper.updateEntityFromDto(requestDTO, existingUser);
         return userMapper.toDto(userRepository.save(existingUser));
     }
 
-    public boolean delete(Long id) {
-        if (userRepository.existsById(id)) {
-            userRepository.deleteById(id);
-            return true;
+    public void delete(Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new EntityNotFoundException("User не найден ID: " + id);
         }
-        return false;
+        userRepository.deleteById(id);
     }
 
     @Transactional(readOnly = true)
@@ -51,6 +51,6 @@ public class UserService {
     public UserResponseDTO findById(Long id) {
         return userRepository.findById(id)
                 .map(userMapper::toDto)
-                .orElseThrow(() -> new IllegalArgumentException("User не найден id: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("User не найден id: " + id));
     }
 }

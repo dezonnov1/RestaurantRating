@@ -30,11 +30,7 @@ public class RestaurantController {
     @Operation(summary = "Get restaurant by ID")
     @GetMapping("/{id}")
     public ResponseEntity<RestaurantResponseDTO> getRestaurantById(@PathVariable Long id) {
-        try {
-            return ResponseEntity.ok(restaurantService.findById(id));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(restaurantService.findById(id));
     }
 
     @Operation(summary = "Create a new restaurant")
@@ -46,20 +42,14 @@ public class RestaurantController {
     @Operation(summary = "Update an existing restaurant")
     @PutMapping("/{id}")
     public ResponseEntity<RestaurantResponseDTO> updateRestaurant(@PathVariable Long id, @Valid @RequestBody RestaurantRequestDTO requestDTO) {
-        try {
-            return ResponseEntity.ok(restaurantService.update(id, requestDTO));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(restaurantService.update(id, requestDTO));
     }
 
     @Operation(summary = "Delete a restaurant")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteRestaurant(@PathVariable Long id) {
-        if (restaurantService.delete(id)) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        restaurantService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Search restaurants by rating")
