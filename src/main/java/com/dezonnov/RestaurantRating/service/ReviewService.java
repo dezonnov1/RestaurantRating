@@ -2,6 +2,8 @@ package com.dezonnov.RestaurantRating.service;
 
 import com.dezonnov.RestaurantRating.dto.ReviewRequestDTO;
 import com.dezonnov.RestaurantRating.dto.ReviewResponseDTO;
+import com.dezonnov.RestaurantRating.exception.EntityNotFoundException;
+import com.dezonnov.RestaurantRating.exception.ReviewAlreadyExistsException;
 import com.dezonnov.RestaurantRating.entity.Review;
 import com.dezonnov.RestaurantRating.mapper.ReviewMapper;
 import com.dezonnov.RestaurantRating.repository.RestaurantRepository;
@@ -26,6 +28,10 @@ public class ReviewService {
     private final ReviewMapper reviewMapper;
 
     public ReviewResponseDTO create(ReviewRequestDTO requestDTO) {
+        Review.ReviewId id = new Review.ReviewId(requestDTO.userId(), requestDTO.restaurantId());
+        if (reviewRepository.existsById(id)) {
+            throw new ReviewAlreadyExistsException("Review уже существует для User ID: " + requestDTO.userId() + " и Restaurant ID: " + requestDTO.restaurantId());
+        }
         Review review = reviewMapper.toEntity(requestDTO);
         Review savedReview = reviewRepository.save(review);
         recalculateRating(review.getRestaurantId());
@@ -35,7 +41,7 @@ public class ReviewService {
     public ReviewResponseDTO update(Long userId, Long restaurantId, ReviewRequestDTO requestDTO) {
         Review.ReviewId id = new Review.ReviewId(userId, restaurantId);
         Review existingReview = reviewRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Review не найден для User ID: " + userId + " и Restaurant ID: " + restaurantId));
+                .orElseThrow(() -> new EntityNotFoundException("Review не найден для User ID: " + userId + " и Restaurant ID: " + restaurantId));
 
         reviewMapper.updateEntityFromDto(requestDTO, existingReview);
         Review updatedReview = reviewRepository.save(existingReview);
@@ -48,14 +54,13 @@ public class ReviewService {
         return reviewMapper.toDto(updatedReview);
     }
 
-    public boolean delete(Long userId, Long restaurantId) {
+    public void delete(Long userId, Long restaurantId) {
         Review.ReviewId id = new Review.ReviewId(userId, restaurantId);
-        if (reviewRepository.existsById(id)) {
-            reviewRepository.deleteById(id);
-            recalculateRating(restaurantId);
-            return true;
+        if (!reviewRepository.existsById(id)) {
+            throw new EntityNotFoundException("Review не найден для User ID: " + userId + " и Restaurant ID: " + restaurantId);
         }
-        return false;
+        reviewRepository.deleteById(id);
+        recalculateRating(restaurantId);
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +81,7 @@ public class ReviewService {
         Review.ReviewId id = new Review.ReviewId(userId, restaurantId);
         return reviewRepository.findById(id)
                 .map(reviewMapper::toDto)
-                .orElseThrow(() -> new IllegalArgumentException("Review не найден для User ID: " + userId + " и Restaurant ID: " + restaurantId));
+                .orElseThrow(() -> new EntityNotFoundException("Review не найден для User ID: " + userId + " и Restaurant ID: " + restaurantId));
     }
 
     private void recalculateRating(Long restaurantId) {
